@@ -48,7 +48,7 @@ jobs:
             test ghcr.io/r10705t4/archive@sha256:13411235cc900a7b63545b15032dacdace36ad6fbdbb3e18be3383b7b1d94224\
               --file=./Dockerfile --json-file-output=snyk-container-report.json
       - name: Upload Snyk Report
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: snyk-container-report
           path: snyk-container-report.json
