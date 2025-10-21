@@ -37,3 +37,18 @@ jobs:
           target: "http://localhost:5000"
           allow_issue_writing: "false"
           artifact_name: "zap-full-scan-report"
+      #installation de snyk cli
+      - name: Install Snyk CLI
+        uses: snyk/actions/setup@master
+      - name: Run Snyk to check for vulnerabilities
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          snyk container\
+            test ghcr.io/r10705t4/archive@sha256:13411235cc900a7b63545b15032dacdace36ad6fbdbb3e18be3383b7b1d94224\
+              --file=./Dockerfile --json-file-output=snyk-container-report.json
+      - name: Upload Snyk Report
+        uses: actions/upload-artifact@v3
+        with:
+          name: snyk-container-report
+          path: snyk-container-report.json
