@@ -1,5 +1,5 @@
 name: Test the project using zap full scan
-on:
+on: push
 jobs:
   test_zap_full_scan:
     name: Test the project using zap full scan
