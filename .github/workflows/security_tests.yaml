@@ -42,7 +42,8 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
-          snyk test --json-file-output=snyk-sca-results.json
+          source venv/bin/activate
+          snyk test --package-manager=pip --file=requirements.txt --json-file-output=snyk-sca-results.json
 
       # Exécution de la détection des secrets avec Gitleaks
       - uses: gitleaks/gitleaks-action@v2
