@@ -99,3 +99,7 @@ jobs:
         uses: SvanBoxel/zaproxy-to-ghas@v2.1.0 # Utilisez la dernière version stable
         with:
           zap_report: "zap_report.json"
+      - name: Upload SARIF file
+        uses: github/codeql-action/upload-sarif@v1
+        with:
+          sarif_file: results.sarif
