@@ -96,7 +96,7 @@ jobs:
           cmd_options: "-J zap_report.json"
 
       - name: Convert ZAP JSON to SARIF and Upload to GitHub Code Scanning
-        uses: SvanBoxel/zaproxy-to-ghas@v2.1.0 # Utilisez la dernière version stable
+        uses: SvanBoxel/zaproxy-to-ghas@vmain
         with:
           zap_report: "zap_report.json"
       - name: Upload SARIF file
