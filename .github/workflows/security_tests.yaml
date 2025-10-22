@@ -1,0 +1,95 @@
+name: Tests de sécurité
+on: [push, pull_request]
+jobs:
+  security_tests:
+    runs-on: ubuntu-latest
+    steps:
+      # Récupération du code depuis le dépôt
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      # Ajout de python 3.8 pour installer les dépendances
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.8"
+
+      # Caching des dépendances pip
+      - name: Cache pip packages
+        id: cache-pip
+        uses: actions/cache@v4
+        with:
+          path: venv
+          key: ${{ runner.os }}-venv-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-venv-
+
+      # Installation des dépendances pip
+      - name: Install dependencies
+        if: steps.cache-pip.outputs.cache-hit != 'true'
+        run: |
+          python -m venv venv
+          source venv/bin/activate
+          pip install -r requirements.txt
+
+      #installation de snyk cli
+      - name: Install Snyk CLI
+        uses: snyk/actions/setup@master
+
+      # Exécution de l'analyse SCA avec Snyk
+      - name: Run Snyk SCA (dependencies scan)
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          snyk test --json-file-output=snyk-sca-results.json
+
+      # Exécution de la détection des secrets avec Gitleaks
+      - uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Exécution du SAST avec Snyk
+      - name: Run Snyk to check for vulnerabilities
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          snyk code test --json-file-output=snyk-sast-results.json
+
+      # Connexion au registry github container
+      - name: Log in to GitHub Container Registry
+        run: echo ${{ secrets.CR_PAT }} | docker login ghcr.io \
+          -u ${{ github.actor }} --password-stdin
+
+      # Construction de l'image docker
+      - name: Build Docker Image
+        run: |
+          docker buildx build -t ghcr.io/${{ vars.USERNAME }}/archive-app:latest .
+
+      # Exécution de l'analyse des vulnérabilités de l'image docker construite
+      - name: Scan Docker Image for Vulnerabilities
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          snyk container test ghcr.io/${{ vars.USERNAME }}/archive-app:latest\
+              --file=./Dockerfile --json-file-output=snyk-docker-results.json
+
+      # Démarrage de l'application
+      - name: Run Docker Container
+        run: |
+          docker run -d -p 5000:5000 --name archive-app \
+            ghcr.io/${{ vars.USERNAME }}/archive-app:latest \
+            python app.py
+          sleep 10
+
+      # Exécution du DAST avec ZAP
+      - name: Run ZAP Full Scan
+        uses: zaproxy/action-full-scan@v0.12.0
+        continue-on-error: true
+        with:
+          target: "http://localhost:5000"
+          allow_issue_writing: "false"
+          artifact_name: "zap-full-scan-report"
