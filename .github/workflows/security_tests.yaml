@@ -103,6 +103,8 @@ jobs:
 
       - name: Convert ZAP JSON to SARIF and Upload to GitHub Code Scanning
         uses: SvanBoxel/zaproxy-to-ghas@main
+        with:
+          artifact_name: "zap-sarif-report"
 
       - name: Upload SARIF file
         uses: github/codeql-action/upload-sarif@v1
