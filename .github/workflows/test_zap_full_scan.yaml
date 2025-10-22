@@ -47,7 +47,7 @@ jobs:
       #construction de l'image docker
       - name: Build Docker Image
         run: |
-          docker buildx build -t ghrc.io/r10705t4/archiveImage:latest .
+          docker buildx build -t ghrc.io/r10705t4/archive-app:latest .
 
       #installation de snyk cli
       - name: Install Snyk CLI
@@ -58,7 +58,7 @@ jobs:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
           snyk container\
-            test ghrc.io/r10705t4/archiveImage:latest\
+            test ghrc.io/r10705t4/archive-app:latest\
               --file=./Dockerfile --json-file-output=snyk-container-report.json
       - name: Upload Snyk Report
         uses: actions/upload-artifact@v4
