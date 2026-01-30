@@ -7,36 +7,57 @@
 
 ⚠️ **ATTENTION: Cette application contient VOLONTAIREMENT des vulnérabilités de sécurité à des fins éducatives. NE PAS utiliser en production.**
 
+## 📋 Description
+
+Archive Platform est une application web servant de support à une pipeline DevSecOps complète sur GitHub Actions. Elle permet de démontrer l'intégration séquentielle d'outils de sécurité automatisés comme Snyk et Gitleaks. Le projet valide ainsi la capacité à détecter des failles en continu.
+
 ## 🎯 Objectif
 
-Archive Platform est une application web similaire à Google Drive conçue spécifiquement pour la formation en sécurité informatique. Elle intègre de manière intentionnelle diverses vulnérabilités de sécurité pour permettre aux étudiants et professionnels de la sécurité de les identifier et comprendre leurs impacts.
+L'objectif principal est de sécuriser le cycle de développement par une détection précoce des vulnérabilités. La pipeline orchestre des tests SAST, SCA et DAST pour bloquer les déploiements non sécurisés. Les notifications Slack garantissent une réactivité optimale des équipes de développement.
 
-## 🚀 Installation Locale
+## ⚙️ Stack technologique
+
+L'application repose sur des technologies modernes et légères pour faciliter l'analyse :
+
+- **Frontend** : Interface développée en HTML5, CSS3 et JavaScript vanilla pour une performance optimale.
+- **Backend** : Framework Flask (Python 3.8+) assurant la gestion des routes et de la logique métier.
+- **Templates** : Utilisation du moteur de rendu Jinja2 pour la génération dynamique des pages.
+- **Base de données** : SQLite pour un stockage local simple, portable et efficace.
+
+## 🚀 Exécution en local
 
 ### Prérequis
-- Python 3.8 ou supérieur
-- pip (gestionnaire de paquets Python)
 
-### Installation Rapide
+- Docker
+- Docker compose
+
+### Étapes à suivre
 
 1. **Cloner ou télécharger le projet**
+
 ```bash
 cd archive-platform/
 ```
+2. **Créer le database.db pour la base de données sqlite utilisée par l'application**
 
-2. **Installer les dépendances**
 ```bash
-pip install -r requirements.txt
+cp database.db.seeding
 ```
 
-3. **Initialiser la base de données**
+3. **Configurez le port d'exécution de l'application**
+
 ```bash
-python init_db.py
+# Créez le fichier .env
+cp .env.example .env
+
+# Ouvrez le fichier .env et modifiez le port défini si  la valeur par défaut ne vous convient pas
+# Sinon ne modifiez rien
 ```
 
 4. **Lancer l'application**
+
 ```bash
-python app.py
+python init_db.py
 ```
 
 5. **Accéder à l'application**
@@ -44,94 +65,11 @@ python app.py
    - **Documentation vulnérabilités**: http://localhost:5000/vulnerabilities
 
 ### Compte de Test
+
 - **Nom d'utilisateur**: `admin`
 - **Mot de passe**: `test123`
 
-## 🔐 Vulnérabilités Intentionnelles
-
-### SAST (Static Application Security Testing)
-
-#### 1. Injection SQL 🔴 CRITIQUE
-- **Localisation**: `app.py` lignes 64, 44, 106, 142, 162 + nouvelles routes de suppression et notes
-- **Description**: Requêtes SQL non paramétrées
-- **Nouvelles vulnérabilités**:
-  - Routes de suppression `/delete_file/<id>` et `/delete_folder/<id>`
-  - Création/édition de notes avec injection SQL
-  - Gestion des étiquettes sans paramétrage
-- **Exemple vulnérable**:
-```python
-query = f"DELETE FROM files WHERE id = {file_id}"
-query = f"INSERT INTO notes (title, content, folder_id, user_id) VALUES ('{title}', '{content}', {folder_id}, {user_id})"
-```
-- **Impact**: Exécution de code SQL arbitraire, suppression de données, accès aux données
-
-#### 2. Cross-Site Scripting (XSS) 🔴 CRITIQUE
-- **Localisation**: Affichage des notes avec `|safe`, champs `folder_name`, `filename`
-- **Description**: Validation insuffisante et affichage non échappé
-- **Nouvelles vulnérabilités**:
-  - Titre et contenu des notes affichés sans échappement
-  - Noms d'étiquettes non validés
-- **Code vulnérable**:
-```html
-<h4 class="note-title">{{ note[1]|safe }}</h4>
-<div class="note-content">{{ note[2]|safe }}</div>
-```
-- **Impact**: Exécution de scripts malveillants, vol de sessions, manipulation du DOM
-
-#### 3. Insecure Direct Object Reference (IDOR) 🟠 ÉLEVÉ
-- **Localisation**: Routes de suppression et d'édition
-- **Description**: Pas de vérification de propriétaire avant suppression
-- **Nouvelles vulnérabilités**:
-  - Suppression de fichiers/dossiers d'autres utilisateurs
-  - Édition/suppression de notes sans vérification
-  - Gestion d'étiquettes entre utilisateurs
-- **Impact**: Accès et modification de données d'autres utilisateurs
-
-#### 3. Path Traversal 🟡 MOYEN
-- **Localisation**: Fonctions `upload_file()` et `download_file()`
-- **Description**: Pas d'utilisation de `secure_filename()`
-- **Code vulnérable**:
-```python
-filename = file.filename  # Pas de secure_filename!
-```
-- **Impact**: Accès à des fichiers système sensibles
-
-#### 4. Hachage Faible (MD5) 🟡 MOYEN
-- **Localisation**: Gestion des mots de passe
-- **Code vulnérable**:
-```python
-password_hash = hashlib.md5(password.encode()).hexdigest()
-```
-- **Impact**: Facilité de cracking par rainbow tables
-
-### SCA (Software Composition Analysis)
-
-#### 5. Dépendances Obsolètes 🔴 CRITIQUE
-Le fichier `requirements.txt` utilise intentionnellement des versions avec CVE connus :
-- Flask 2.0.3 - Vulnérabilités connues
-- Werkzeug 2.0.3 - Mode debug exposé
-- Jinja2 3.0.3 - Template injection potential
-- Pillow 8.3.2 - CVE-2021-34552
-- PyYAML 5.4.1 - CVE-2020-14343
-
-### Gestion des Secrets
-
-#### 6. Secrets Hardcodés 🔴 CRITIQUE
-- **Localisation**: `app.py` et `config.py`
-- **Exemples**:
-```python
-app.secret_key = 'super_secret_key_123_hardcoded'
-API_TOKEN = 'sk-1234567890abcdef'
-DATABASE_PASSWORD = 'admin123'
-```
-- **Impact**: Compromission complète de l'application
-
-#### 7. Configuration Non Sécurisée 🟡 MOYEN
-- **Description**: Mode debug activé en production
-- **Code**: `app.run(debug=True)`
-- **Impact**: Exposition d'informations sensibles en cas d'erreur
-
-## 📁 Structure du Projet
+## 📁 Structure du projet
 
 ```
 archive-platform/
@@ -158,9 +96,17 @@ archive-platform/
 └── uploads/               # 📁 Fichiers uploadés (vide initialement)
 ```
 
-## 🎨 Fonctionnalités Interface
+## 📚 Documentation Technique
+
+Cette documentation complète couvre tous les aspects de sécurité du projet :
+
+- 🔐 **[Vulnérabilités Détaillées](docs/VULNERABILITIES.md)** - Catalogue exhaustif des 8 vulnérabilités intentionnelles avec exemples de code et recommandations.
+- 🧪 **[Tests de Sécurité](docs/SECURITY_TESTS.md)** - Guide pratique d'exploitation et de validation avec commandes et scripts.
+
+## 🎨 Fonctionnalités interface
 
 ### Design Moderne
+
 - **Style**: Interface professionnelle similaire à Google Drive
 - **Couleurs**: Palette neutre avec accents bleus/verts
 - **Typographie**: Font Inter pour une lisibilité optimale
@@ -168,161 +114,17 @@ archive-platform/
 - **Icônes**: Font Awesome 6 pour une iconographie cohérente
 
 ### Fonctionnalités UX
-- ✅ Système d'inscription/connexion utilisateur
-- ✅ Dashboard principal pour gérer les archives
-- ✅ Upload de fichiers par glisser-déposer
-- ✅ Création et organisation de dossiers
-- ✅ Recherche de fichiers en temps réel
-- ✅ Interface de navigation intuitive
-- ✅ Modales pour actions rapides
-- ✅ Notifications toast pour feedbacks
-- ✅ Animations fluides
 
-## 🎆 Nouvelles Fonctionnalités (Version 2.0)
-
-### 1. 🗑️ Fonction de Suppression
-- **Description**: Suppression de fichiers et dossiers avec leurs contenus
-- **Fonctionnalités**:
-  - Suppression physique des fichiers du système
-  - Suppression cascadée (dossier + fichiers + notes + étiquettes)
-  - Confirmations utilisateur avant suppression
-- **Vulnérabilités**:
-  - Injection SQL dans les requêtes de suppression
-  - IDOR permettant la suppression de données d'autres utilisateurs
-
-### 2. 📝 Système de Notes Texte
-- **Description**: Création et gestion de notes textuelles dans les dossiers
-- **Fonctionnalités**:
-  - Création de notes avec titre et contenu
-  - Édition et suppression de notes existantes
-  - Organisation des notes par dossier
-  - Interface d'édition intuitive
-- **Vulnérabilités**:
-  - XSS dans les champs titre et contenu (affichage avec `|safe`)
-  - Injection SQL dans la création/édition
-  - Pas de vérification de propriétaire pour l'édition
-
-### 3. 🏷️ Système d'Étiquettes pour Dossiers
-- **Description**: Organisation des dossiers avec des étiquettes colorées
-- **Fonctionnalités**:
-  - Création d'étiquettes avec nom et couleur personnalisée
-  - Attribution d'étiquettes multiples aux dossiers
-  - Interface de gestion des étiquettes
-  - Affichage visuel avec badges colorés
-- **Vulnérabilités**:
-  - Validation insuffisante des couleurs (pas de vérification format hex)
-  - Pas de limite sur la longueur des noms
-  - Injection SQL dans la création d'étiquettes
-  - Pas de vérification de propriété des dossiers/étiquettes
-
-### 4. 🌙 Basculement Thème Sombre/Clair
-- **Description**: Interface adaptive avec support thème sombre
-- **Fonctionnalités**:
-  - Bouton de basculement dans la navbar
-  - Sauvegarde de la préférence dans localStorage
-  - Transitions fluides entre thèmes (0.3s)
-  - Adaptation de tous les composants UI
-- **Design**:
-  - Thème clair: fond blanc, texte sombre, accents bleus
-  - Thème sombre: fond #1a1a1a, texte #e4e4e4, accents #3b82f6
-  - Variables CSS pour gestion centralisée des couleurs
-
-### Améliorations Techniques
-- **Base de données**: 4 nouvelles tables (notes, labels, folder_labels)
-- **Routes backend**: 10+ nouvelles routes pour les fonctionnalités
-- **Frontend**: Gestionnaires JavaScript pour chaque fonctionnalité
-- **UI/UX**: Nouvelles modales, animations, et composants
-
-## 🧪 Tests et Exploitation
-
-### Exercices Suggérés
-
-1. **Audit de Sécurité**
-   - Identifier toutes les vulnérabilités présentes (anciennes + nouvelles)
-   - Analyser le code source pour comprendre les failles
-   - Documenter les impacts potentiels
-
-2. **Tests d'Intrusion - Fonctionnalités Existantes**
-   - Tenter une injection SQL sur la page de connexion
-   - Essayer du XSS dans les noms de dossiers
-   - Tester le path traversal dans l'upload de fichiers
-
-3. **Tests d'Intrusion - Nouvelles Fonctionnalités**
-   - **Injection SQL dans les notes**: Tester `title=' OR '1'='1' --`
-   - **XSS dans les notes**: Insérer `<script>alert('XSS')</script>` dans le titre/contenu
-   - **IDOR sur suppression**: Essayer de supprimer un fichier d'un autre utilisateur
-   - **Injection SQL étiquettes**: Tester des caractères spéciaux dans le nom
-   - **Validation couleurs**: Tester des valeurs non-hex comme `javascript:alert(1)`
-
-4. **Analyse des Dépendances**
-   - Utiliser des outils comme `safety` pour identifier les CVE
-   - Analyser l'impact des versions obsolètes
-
-5. **Recherche de Secrets**
-   - Scanner le code pour trouver les secrets hardcodés
-   - Analyser l'impact de l'exposition des clés API
-
-### Commandes Utiles pour les Tests
-
-```bash
-# Analyse des dépendances
-pip install safety
-safety check
-
-# Scan des secrets (nécessite installation)
-pip install detect-secrets
-detect-secrets scan .
-
-# Test de sécurité basique
-curl -X POST http://localhost:5000/login \
-  -d "username=admin' OR '1'='1&password=test" \
-  -H "Content-Type: application/x-www-form-urlencoded"
-```
-
-## 🛡️ Recommandations de Correction
-
-### Injection SQL
-```python
-# ❌ Vulnérable
-query = f"SELECT * FROM users WHERE username = '{username}'"
-
-# ✅ Sécurisé
-cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
-```
-
-### XSS
-```python
-# ✅ Utiliser l'échappement automatique de Jinja2
-from markupsafe import escape
-clean_input = escape(user_input)
-```
-
-### Path Traversal
-```python
-# ❌ Vulnérable
-filename = file.filename
-
-# ✅ Sécurisé
-from werkzeug.utils import secure_filename
-filename = secure_filename(file.filename)
-```
-
-### Hachage Sécurisé
-```python
-# ❌ Vulnérable
-password_hash = hashlib.md5(password.encode()).hexdigest()
-
-# ✅ Sécurisé
-from werkzeug.security import generate_password_hash, check_password_hash
-password_hash = generate_password_hash(password)
-```
-
-### Gestion des Secrets
-```python
-# ✅ Utiliser des variables d'environnement
-import os
-app.secret_key = os.environ.get('SECRET_KEY')
-```
+| Description | Détails |
+| :--- | :--- |
+| Authentification | Système complet d'inscription et de connexion utilisateur. |
+| Gestion de fichiers | Upload par glisser-déposer, téléchargement et organisation. |
+| Organisation | Création de dossiers et navigation hiérarchique. |
+| Recherche | Moteur de recherche de fichiers et dossiers en temps réel. |
+| Suppression (v2.0) | Suppression physique des fichiers et suppression en cascade (données liées). |
+| Notes (v2.0) | Création, édition et organisation de notes textuelles au sein des dossiers. |
+| Étiquettes (v2.0) | Organisation visuelle des dossiers via des étiquettes colorées personnalisables. |
+| Thème (v2.0) | Basculement fluide entre mode sombre et mode clair avec sauvegarde des préférences. |
 
 ## 🚨 Avertissements Importants
 
@@ -332,32 +134,6 @@ app.secret_key = os.environ.get('SECRET_KEY')
 4. **⚖️ Responsabilité**: L'utilisateur est responsable de l'usage qu'il fait de cette application
 5. **🌐 Réseau Local**: Utiliser uniquement sur localhost ou réseau isolé
 
-## 🆘 Dépannage
-
-### Problèmes Courants
-
-1. **Erreur d'importation Flask**
-```bash
-pip install --upgrade Flask==2.0.3
-```
-
-2. **Base de données corrompue**
-```bash
-rm database.db
-python init_db.py
-```
-
-3. **Port 5000 occupé**
-```bash
-# Modifier le port dans app.py
-app.run(debug=True, host='0.0.0.0', port=5001)
-```
-
-4. **Permissions dossier uploads**
-```bash
-chmod 755 uploads/
-```
-
 ## 📚 Ressources Complémentaires
 
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
@@ -365,28 +141,3 @@ chmod 755 uploads/
 - [CVE Database](https://cve.mitre.org/)
 - [SANS Secure Coding](https://www.sans.org/white-papers/2172/)
 - [Python Security](https://python-security.readthedocs.io/)
-
-## 👨‍💻 Informations Techniques
-
-- **Version**: 2.0.0
-- **Auteur**: MiniMax Agent
-- **Date de création**: 2025-09-21
-- **Dernière mise à jour**: 2025-09-21
-- **Langage**: Python 3.8+
-- **Framework**: Flask 2.0.3
-- **Base de données**: SQLite
-- **License**: Éducatif uniquement
-
-### Nouveautés Version 2.0
-- 🗑️ Fonction de suppression avec vulnérabilités IDOR et injection SQL
-- 📝 Système de notes avec vulnérabilités XSS critiques
-- 🏷️ Système d'étiquettes avec validation insuffisante
-- 🌙 Thème sombre/clair avec transitions fluides
-- 🐛 12+ nouvelles vulnérabilités à découvrir
-- 🎨 Interface utilisateur améliorée et moderne
-
----
-
-🎯 **Objectif pédagogique**: Sensibiliser aux vulnérabilités courantes et promouvoir les bonnes pratiques de sécurité en développement web.
-
-⚠️ **Rappel**: Cette application est conçue exclusivement pour l'apprentissage. Toute utilisation malveillante est strictement interdite.
