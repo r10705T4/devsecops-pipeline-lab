@@ -1,20 +1,28 @@
-name: Tests de sécurité
+name: Tests de sécurité DevSecOps
 on: [push, pull_request]
+
 jobs:
   security_tests:
+    name: Security Testing Pipeline
     runs-on: ubuntu-latest
+    outputs:
+      can_deploy: ${{ steps.gate_check.outputs.can_deploy }}
+      critical_count: ${{ steps.gate_check.outputs.critical_count }}
+      high_count: ${{ steps.gate_check.outputs.high_count }}
+      medium_count: ${{ steps.gate_check.outputs.medium_count }}
+      low_count: ${{ steps.gate_check.outputs.low_count }}
+      total_count: ${{ steps.gate_check.outputs.total_count }}
+    
     steps:
-      # Récupération du code depuis le dépôt
+      # 1. PRÉPARATION
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # Ajout de python 3.8 pour installer les dépendances
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
           python-version: "3.8"
 
-      # Caching des dépendances pip
       - name: Cache pip packages
         id: cache-pip
         uses: actions/cache@v4
@@ -24,7 +32,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-venv-
 
-      # Installation des dépendances pip
       - name: Install dependencies
         if: steps.cache-pip.outputs.cache-hit != 'true'
         run: |
@@ -32,11 +39,10 @@ jobs:
           source venv/bin/activate
           pip install -r requirements.txt
 
-      #installation de snyk cli
       - name: Install Snyk CLI
         uses: snyk/actions/setup@master
 
-      # Exécution de l'analyse SCA avec Snyk
+      # 2. SCA (Software Composition Analysis)
       - name: Run Snyk SCA (dependencies scan)
         continue-on-error: true
         env:
@@ -45,68 +51,107 @@ jobs:
           source venv/bin/activate
           snyk test --package-manager=pip --file=requirements.txt --json-file-output=snyk-sca-results.json
 
-      # Exécution de la détection des secrets avec Gitleaks
-      - uses: gitleaks/gitleaks-action@v2
+      - name: Upload Snyk SCA Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snyk-sca-report
+          path: snyk-sca-results.json
+
+      # 3. SECRET DETECTION
+      - name: Run Gitleaks
+        id: gitleaks
+        uses: gitleaks/gitleaks-action@v2
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Exécution du SAST avec Snyk
-      - name: Run Snyk to check for vulnerabilities
+      # 4. SAST (Static Application Security Testing)
+      - name: Run Snyk SAST (code scan)
         continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
           snyk code test --json-file-output=snyk-sast-results.json
 
-      # Connexion au registry github container
-      - name: Log in to GitHub Container Registry
-        run: echo ${{ secrets.CR_PAT }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: Upload Snyk SAST Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snyk-sast-report
+          path: snyk-sast-results.json
 
-      # Construction de l'image docker
+      # 5. CONTAINER SECURITY
       - name: Build Docker Image
         run: |
-          docker buildx build -t ghcr.io/${{ vars.USERNAME }}/archive-app:latest .
+          docker buildx build -t archive-app:latest .
 
-      # Exécution de l'analyse des vulnérabilités de l'image docker construite
-      - name: Scan Docker Image for Vulnerabilities
+      - name: Scan Docker Image (Snyk Container)
         continue-on-error: true
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
-          snyk container test ghcr.io/${{ vars.USERNAME }}/archive-app:latest\
+          snyk container test archive-app:latest \
               --file=./Dockerfile --json-file-output=snyk-docker-results.json
 
-      # Démarrage de l'application
+      - name: Upload Snyk Container Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snyk-container-report
+          path: snyk-docker-results.json
+
+      # 6. DAST (Dynamic Application Security Testing)
       - name: Run Docker Container
         run: |
           docker run -d -p 5000:5000 --name archive-app \
-            ghcr.io/${{ vars.USERNAME }}/archive-app:latest \
+            archive-app:latest \
             python app.py
           sleep 10
 
-      # Exécution du DAST avec ZAP
-      #      - name: Run ZAP Full Scan
-      #        uses: zaproxy/action-full-scan@v0.12.0
-      #        continue-on-error: true
-      #        with:
-      #          target: "http://localhost:5000"
-      #          allow_issue_writing: "false"
-      #          artifact_name: "zap-full-scan-report"
-
-      - name: ZAP Scan
+      - name: Run ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.14.0
         with:
           target: "http://localhost:5000"
           allow_issue_writing: "false"
-          artifact_name: "zap-full-scan-report"
 
-      - name: Convert ZAP JSON to SARIF and Upload to GitHub Code Scanning
-        uses: SvanBoxel/zaproxy-to-ghas@main
+      - name: Upload ZAP Baseline Report
+        uses: actions/upload-artifact@v4
+        if: always()
         with:
-          artifact_name: "zap-sarif-report"
+          name: zap-baseline-report
+          path: |
+            zap_report.json
+            zap_report.html
 
-      - name: Upload SARIF file
-        uses: github/codeql-action/upload-sarif@v1
-        with:
-          sarif_file: results.sarif
+      # 7. GATE CHECK & SLACK NOTIFICATION
+      - name: Gate Check & Slack Notification
+        id: gate_check
+        if: always()
+        run: |
+          source venv/bin/activate
+          pip install requests
+          python scripts/gate_check.py
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          GITLEAKS_OUTCOME: ${{ steps.gitleaks.outcome }}
+
+  # 8. DÉPLOIEMENT EN PRÉ-PRODUCTION (Conditionnel)
+  deploy_to_preprod:
+    name: Deploy to Pre-Production
+    needs: security_tests
+    if: needs.security_tests.outputs.can_deploy == 'true'
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Deploy to Pre-Production Environment
+        run: |
+          echo "🚀 Déploiement autorisé - Lancement du déploiement en pré-production..."
+          echo "   - Critical: ${{ needs.security_tests.outputs.critical_count }}"
+          echo "   - High: ${{ needs.security_tests.outputs.high_count }}"
+          echo "   - Medium: ${{ needs.security_tests.outputs.medium_count }}"
+          echo "   - Low: ${{ needs.security_tests.outputs.low_count }}"
+          echo "   - Total: ${{ needs.security_tests.outputs.total_count }}"
+          echo ""
+          echo "➡️ [PLACEHOLDER] Insérer ici les commandes de déploiement réelles"
+          echo "   Exemples: kubectl apply, docker push, ssh deployment, etc."
