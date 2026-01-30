@@ -1,1 +1,4 @@
-venv
+venv/
+uploads/
+.env
+database.db

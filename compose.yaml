@@ -1,0 +1,11 @@
+services:
+  archive-platform:
+    build: .
+    ports:
+      - "${APP_PORT}:5000"
+    volumes:
+      - ./database.db:/app/database.db
+      - ./uploads:/app/uploads
+    restart: unless-stopped
+    environment:
+      - FLASK_ENV=development

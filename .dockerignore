@@ -1,2 +1,66 @@
+# Docker
 Dockerfile
+.dockerignore
+compose.yaml
+
+# Environnements virtuels
 venv
+env
+.venv
+
+# Base de données locale (sera créée dans le conteneur)
+database.db
+
+# Cache Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Git
+.git
+.gitignore
+
+# Documentation (optionnel, mais pas nécessaire dans l'image)
+README.md
+SECURITY_TESTS.md
+PACKAGE_INFO.md
+QUICKSTART.py
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Fichiers téléversés
+uploads/
