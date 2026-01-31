@@ -80,11 +80,16 @@ jobs:
         id: check_gitleaks
         if: always()
         run: |
-          if [ -f "./gitleaks-report/gitleaks-results.sarif" ]; then
-            DETECTIONS=$(jq '.runs[0].results | length' ./gitleaks-report/gitleaks-results.sarif)
+          # Find SARIF file recursively because Gitleaks action might create nested paths
+          SARIF_FILE=$(find ./gitleaks-report -name "*.sarif" -type f | head -n 1)
+          
+          if [ -n "$SARIF_FILE" ]; then
+            echo "Found SARIF file at: $SARIF_FILE"
+            DETECTIONS=$(jq '.runs[0].results | length' "$SARIF_FILE")
             echo "gitleaks_status=$([ $DETECTIONS -gt 0 ] && echo 'failed' || echo 'success')" >> $GITHUB_OUTPUT
             echo "gitleaks_count=$DETECTIONS" >> $GITHUB_OUTPUT
           else
+            echo "No SARIF file found in ./gitleaks-report"
             echo "gitleaks_status=success" >> $GITHUB_OUTPUT
             echo "gitleaks_count=0" >> $GITHUB_OUTPUT
           fi
