@@ -38,6 +38,7 @@ jobs:
           python -m venv venv
           source venv/bin/activate
           pip install -r requirements.txt
+          pip install requests  # Tooling dependency
 
       - name: Install Snyk CLI
         uses: snyk/actions/setup@master
@@ -70,6 +71,7 @@ jobs:
       - name: Download Gitleaks SARIF
         uses: actions/download-artifact@v7
         if: always()
+        continue-on-error: true
         with:
           name: gitleaks.sarif
           path: ./gitleaks-report
@@ -139,6 +141,7 @@ jobs:
       - name: Download ZAP Report
         uses: actions/download-artifact@v7
         if: always()
+        continue-on-error: true
         with:
           name: zap_scan
           path: ./zap-report
@@ -149,7 +152,6 @@ jobs:
         if: always()
         run: |
           source venv/bin/activate
-          pip install requests
           python scripts/gate_check.py
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
