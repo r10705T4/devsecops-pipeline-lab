@@ -332,7 +332,7 @@ def main():
     zap_results = load_json_file('./zap-report/report_json.json')
     
     # Parser Gitleaks SARIF
-    gitleaks_status, gitleaks_count = parse_gitleaks_sarif('./gitleaks-report/gitleaks.sarif')
+    gitleaks_status, gitleaks_count = parse_gitleaks_sarif('./gitleaks-report/gitleaks-results.sarif')
     print(f"   - Gitleaks (SARIF): status={gitleaks_status}, count={gitleaks_count}")
     
     # Récupérer les variables d'environnement (fallback/override)

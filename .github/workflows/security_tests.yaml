@@ -73,15 +73,15 @@ jobs:
         if: always()
         continue-on-error: true
         with:
-          name: gitleaks.sarif
+          name: gitleaks-results.sarif
           path: ./gitleaks-report
 
       - name: Check Gitleaks Status
         id: check_gitleaks
         if: always()
         run: |
-          if [ -f "./gitleaks-report/gitleaks.sarif" ]; then
-            DETECTIONS=$(jq '.runs[0].results | length' ./gitleaks-report/gitleaks.sarif)
+          if [ -f "./gitleaks-report/gitleaks-results.sarif" ]; then
+            DETECTIONS=$(jq '.runs[0].results | length' ./gitleaks-report/gitleaks-results.sarif)
             echo "gitleaks_status=$([ $DETECTIONS -gt 0 ] && echo 'failed' || echo 'success')" >> $GITHUB_OUTPUT
             echo "gitleaks_count=$DETECTIONS" >> $GITHUB_OUTPUT
           else
@@ -134,6 +134,7 @@ jobs:
 
       - name: Run ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.14.0
+        continue-on-error: true
         with:
           target: "http://localhost:5000"
           allow_issue_writing: "false"
