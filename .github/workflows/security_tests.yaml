@@ -65,6 +65,27 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: true
+
+      - name: Download Gitleaks SARIF
+        uses: actions/download-artifact@v7
+        if: always()
+        with:
+          name: gitleaks.sarif
+          path: ./gitleaks-report
+
+      - name: Check Gitleaks Status
+        id: check_gitleaks
+        if: always()
+        run: |
+          if [ -f "./gitleaks-report/gitleaks.sarif" ]; then
+            DETECTIONS=$(jq '.runs[0].results | length' ./gitleaks-report/gitleaks.sarif)
+            echo "gitleaks_status=$([ $DETECTIONS -gt 0 ] && echo 'failed' || echo 'success')" >> $GITHUB_OUTPUT
+            echo "gitleaks_count=$DETECTIONS" >> $GITHUB_OUTPUT
+          else
+            echo "gitleaks_status=success" >> $GITHUB_OUTPUT
+            echo "gitleaks_count=0" >> $GITHUB_OUTPUT
+          fi
 
       # 4. SAST (Static Application Security Testing)
       - name: Run Snyk SAST (code scan)
@@ -115,14 +136,12 @@ jobs:
           target: "http://localhost:5000"
           allow_issue_writing: "false"
 
-      - name: Upload ZAP Baseline Report
-        uses: actions/upload-artifact@v4
+      - name: Download ZAP Report
+        uses: actions/download-artifact@v7
         if: always()
         with:
-          name: zap-baseline-report
-          path: |
-            zap_report.json
-            zap_report.html
+          name: zap_scan
+          path: ./zap-report
 
       # 7. GATE CHECK & SLACK NOTIFICATION
       - name: Gate Check & Slack Notification
@@ -134,7 +153,8 @@ jobs:
           python scripts/gate_check.py
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          GITLEAKS_OUTCOME: ${{ steps.gitleaks.outcome }}
+          GITLEAKS_STATUS: ${{ steps.check_gitleaks.outputs.gitleaks_status }}
+          GITLEAKS_COUNT: ${{ steps.check_gitleaks.outputs.gitleaks_count }}
 
   # 8. DÉPLOIEMENT EN PRÉ-PRODUCTION (Conditionnel)
   deploy_to_preprod:

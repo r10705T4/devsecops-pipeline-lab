@@ -13,13 +13,13 @@ from typing import Dict, List, Optional, Tuple
 def load_json_file(file_path: str) -> Optional[Dict]:
     """Charge un fichier JSON de résultats"""
     try:
+        if not os.path.exists(file_path):
+            print(f"⚠️ Fichier {file_path} introuvable")
+            return None
         with open(file_path, 'r') as f:
             return json.load(f)
-    except FileNotFoundError:
-        print(f"⚠️ Fichier {file_path} introuvable")
-        return None
-    except json.JSONDecodeError as e:
-        print(f"⚠️ Erreur de parsing JSON pour {file_path}: {e}")
+    except Exception as e:
+        print(f"⚠️ Erreur lors du chargement de {file_path}: {e}")
         return None
 
 def parse_snyk_sca(results: Optional[Dict]) -> Dict[str, int]:
@@ -89,31 +89,58 @@ def parse_zap_report(results: Optional[Dict]) -> Dict[str, int]:
     if not site:
         return counts
     
-    alerts = site[0].get('alerts', [])
-    
-    for alert in alerts:
-        risk = alert.get('riskdesc', 'Informational').split()[0].lower()
-        if risk == 'critical':
-            counts['critical'] += 1
-        elif risk == 'high':
-            counts['high'] += 1
-        elif risk == 'medium':
-            counts['medium'] += 1
-        elif risk == 'low':
-            counts['low'] += 1
+    # ZAP peut avoir plusieurs sites, on agrège tout
+    for s in site:
+        alerts = s.get('alerts', [])
+        for alert in alerts:
+            risk = alert.get('riskdesc', 'Informational').split()[0].lower()
+            if risk == 'critical':
+                counts['critical'] += 1
+            elif risk == 'high':
+                counts['high'] += 1
+            elif risk == 'medium':
+                counts['medium'] += 1
+            elif risk == 'low':
+                counts['low'] += 1
     
     return counts
+
+def parse_gitleaks_sarif(file_path: str) -> Tuple[str, int]:
+    """Parse le fichier SARIF de Gitleaks et retourne le statut + nombre de secrets"""
+    try:
+        if not os.path.exists(file_path):
+            print(f"⚠️ Fichier Gitleaks SARIF non trouvé: {file_path}")
+            return 'success', 0
+            
+        with open(file_path, 'r') as f:
+            sarif = json.load(f)
+        
+        runs = sarif.get('runs', [])
+        if not runs:
+            return 'success', 0
+        
+        results = runs[0].get('results', [])
+        detections = len(results)
+        
+        if detections > 0:
+            return 'failed', detections
+        return 'success', 0
+        
+    except Exception as e:
+        print(f"⚠️ Erreur parsing Gitleaks SARIF: {e}")
+        return 'success', 0
 
 def evaluate_deployment_gate(
     sca_counts: Dict[str, int],
     sast_counts: Dict[str, int],
     container_counts: Dict[str, int],
     zap_counts: Dict[str, int],
-    gitleaks_outcome: str
+    gitleaks_status: str,
+    gitleaks_count: int
 ) -> Tuple[bool, str, Dict[str, int]]:
     """
     Évalue si le déploiement est autorisé
-    Règle : Bloquer si Critical/High/Medium > 0 ou si Gitleaks échoue
+    Règle : Bloquer si Critical/High/Medium > 0 ou si des secrets sont détectés
     """
     
     # Agréger tous les comptages
@@ -125,8 +152,8 @@ def evaluate_deployment_gate(
     }
     
     # Vérifier Gitleaks (secrets détectés = bloquer immédiatement)
-    if gitleaks_outcome == 'failure':
-        return False, "⛔ DÉPLOIEMENT BLOQUÉ: Secrets détectés par Gitleaks", total_counts
+    if gitleaks_status == 'failed' or gitleaks_count > 0:
+        return False, f"⛔ DÉPLOIEMENT BLOQUÉ: {gitleaks_count} secret(s) détecté(s) par Gitleaks", total_counts
     
     # Vérifier les vulnérabilités > LOW
     if total_counts['critical'] > 0:
@@ -152,7 +179,9 @@ def send_slack_notification(
     sca_counts: Dict[str, int],
     sast_counts: Dict[str, int],
     container_counts: Dict[str, int],
-    zap_counts: Dict[str, int]
+    zap_counts: Dict[str, int],
+    gitleaks_status: str,
+    gitleaks_count: int
 ) -> bool:
     """Envoie une notification Slack avec les résultats"""
     
@@ -160,15 +189,12 @@ def send_slack_notification(
     if not can_deploy:
         status_icon = "⛔"
         status_text = "DÉPLOIEMENT BLOQUÉ"
-        color = "#FF0000"
     elif total_counts['low'] > 0:
         status_icon = "⚠️"
         status_text = "DÉPLOIEMENT AUTORISÉ (LOW ONLY)"
-        color = "#FFA500"
     else:
         status_icon = "✅"
         status_text = "DÉPLOIEMENT AUTORISÉ"
-        color = "#00FF00"
     
     total_issues = sum(total_counts.values())
     
@@ -188,7 +214,7 @@ def send_slack_notification(
                 {"type": "mrkdwn", "text": f"*Repository:*\n{os.getenv('GITHUB_REPOSITORY', 'N/A')}"},
                 {"type": "mrkdwn", "text": f"*Branch:*\n`{os.getenv('GITHUB_REF_NAME', 'N/A')}`"},
                 {"type": "mrkdwn", "text": f"*Author:*\n{os.getenv('GITHUB_ACTOR', 'N/A')}"},
-                {"type": "mrkdwn", "text": f"*Total Issues:*\n{total_issues}"}
+                {"type": "mrkdwn", "text": f"*Total Issues:*\n{total_issues + gitleaks_count}"}
             ]
         },
         {"type": "divider"},
@@ -211,7 +237,8 @@ def send_slack_notification(
                 {"type": "mrkdwn", "text": f"🔐 *SAST:* {sum(sast_counts.values())} issues"},
                 {"type": "mrkdwn", "text": f"📦 *SCA:* {sum(sca_counts.values())} issues"},
                 {"type": "mrkdwn", "text": f"🐳 *Container:* {sum(container_counts.values())} issues"},
-                {"type": "mrkdwn", "text": f"🌐 *DAST (ZAP):* {sum(zap_counts.values())} alerts"}
+                {"type": "mrkdwn", "text": f"🌐 *DAST (ZAP):* {sum(zap_counts.values())} alerts"},
+                {"type": "mrkdwn", "text": f"🔑 *Secrets:* {gitleaks_count} détectés ({gitleaks_status})"}
             ]
         },
         {"type": "divider"},
@@ -222,8 +249,10 @@ def send_slack_notification(
     ]
     
     # Ajouter les recommandations si nécessaire
-    if total_counts['critical'] > 0 or total_counts['high'] > 0 or total_counts['medium'] > 0:
+    if total_counts['critical'] > 0 or total_counts['high'] > 0 or total_counts['medium'] > 0 or gitleaks_count > 0:
         recommendations = []
+        if gitleaks_count > 0:
+            recommendations.append("• 🔑 *SECRETS:* Révoquer et renouveler immédiatement les secrets exposés")
         if total_counts['critical'] > 0:
             recommendations.append("• 🔴 *CRITICAL:* Corriger immédiatement avant tout déploiement")
         if total_counts['high'] > 0:
@@ -248,7 +277,7 @@ def send_slack_notification(
     # Envoi
     payload = {
         "blocks": blocks,
-        "text": f"Security Gate: {status_text} - {total_issues} issues detected"
+        "text": f"Security Gate: {status_text} - {total_issues + gitleaks_count} issues detected"
     }
     
     try:
@@ -264,7 +293,7 @@ def send_slack_notification(
         print(f"❌ Exception lors de l'envoi Slack: {e}")
         return False
 
-def set_github_outputs(can_deploy: bool, total_counts: Dict[str, int]):
+def set_github_outputs(can_deploy: bool, total_counts: Dict[str, int], gitleaks_count: int = 0):
     """Définit les outputs pour le job GitHub suivant"""
     
     github_output = os.getenv('GITHUB_OUTPUT')
@@ -275,15 +304,13 @@ def set_github_outputs(can_deploy: bool, total_counts: Dict[str, int]):
             f.write(f"high_count={total_counts['high']}\n")
             f.write(f"medium_count={total_counts['medium']}\n")
             f.write(f"low_count={total_counts['low']}\n")
-            f.write(f"total_count={sum(total_counts.values())}\n")
+            f.write(f"gitleaks_count={gitleaks_count}\n")
+            f.write(f"total_count={sum(total_counts.values()) + gitleaks_count}\n")
         
         print("\n📤 Outputs GitHub définis:")
         print(f"   - can_deploy: {'true' if can_deploy else 'false'}")
-        print(f"   - critical_count: {total_counts['critical']}")
-        print(f"   - high_count: {total_counts['high']}")
-        print(f"   - medium_count: {total_counts['medium']}")
-        print(f"   - low_count: {total_counts['low']}")
-        print(f"   - total_count: {sum(total_counts.values())}")
+        print(f"   - gitleaks_count: {gitleaks_count}")
+        print(f"   - total_count: {sum(total_counts.values()) + gitleaks_count}")
 
 def main():
     """Fonction principale"""
@@ -302,11 +329,15 @@ def main():
     sca_results = load_json_file('snyk-sca-results.json')
     sast_results = load_json_file('snyk-sast-results.json')
     container_results = load_json_file('snyk-docker-results.json')
-    zap_results = load_json_file('zap_report.json')
+    zap_results = load_json_file('./zap-report/report_json.json')
     
-    # Récupérer l'outcome de Gitleaks
-    gitleaks_outcome = os.getenv('GITLEAKS_OUTCOME', 'success')
-    print(f"   - Gitleaks outcome: {gitleaks_outcome}")
+    # Parser Gitleaks SARIF
+    gitleaks_status, gitleaks_count = parse_gitleaks_sarif('./gitleaks-report/gitleaks.sarif')
+    print(f"   - Gitleaks (SARIF): status={gitleaks_status}, count={gitleaks_count}")
+    
+    # Récupérer les variables d'environnement (fallback/override)
+    gitleaks_status_env = os.getenv('GITLEAKS_STATUS', gitleaks_status)
+    gitleaks_count_env = int(os.getenv('GITLEAKS_COUNT', gitleaks_count))
     
     # Parser chaque rapport
     print("\n📊 Analyse des vulnérabilités...")
@@ -326,7 +357,8 @@ def main():
     # Évaluer le gate
     print("\n🚦 Évaluation du Quality Gate...")
     can_deploy, message, total_counts = evaluate_deployment_gate(
-        sca_counts, sast_counts, container_counts, zap_counts, gitleaks_outcome
+        sca_counts, sast_counts, container_counts, zap_counts, 
+        gitleaks_status_env, gitleaks_count_env
     )
     
     print(f"   {message}")
@@ -335,14 +367,15 @@ def main():
     print("\n📤 Envoi de la notification Slack...")
     slack_success = send_slack_notification(
         webhook_url, can_deploy, message, total_counts,
-        sca_counts, sast_counts, container_counts, zap_counts
+        sca_counts, sast_counts, container_counts, zap_counts,
+        gitleaks_status_env, gitleaks_count_env
     )
     
     if not slack_success:
         print("⚠️ Échec de l'envoi Slack, mais continuation...")
     
     # Définir les outputs GitHub
-    set_github_outputs(can_deploy, total_counts)
+    set_github_outputs(can_deploy, total_counts, gitleaks_count_env)
     
     # Exit code selon le résultat
     if can_deploy:
@@ -350,7 +383,7 @@ def main():
         sys.exit(0)
     else:
         print("\n⛔ Gate Check terminé - Déploiement bloqué")
-        sys.exit(0)  # On exit 0 car c'est un résultat attendu, pas une erreur technique
+        sys.exit(0)
 
 if __name__ == "__main__":
     main()
