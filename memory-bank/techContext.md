@@ -30,7 +30,14 @@ L'environnement de développement local nécessite Python 3.8+, pip pour la gest
 
 L'environnement CI/CD utilise GitHub Actions sur des runners Ubuntu latest. Docker est installé pour permettre la construction et le test des conteneurs. L'environnement Python est configuré avec un virtual environment isolé pour chaque exécution.
 
-Les secrets nécessaires au fonctionnement de la pipeline incluent le SNYK_TOKEN pour l'authentification auprès de Snyk et le SLACK_WEBHOOK_URL pour l'envoi des notifications vers Slack. La pipeline utilise un format minimaliste où les images Docker sont construites et scannées localement sans publication sur GitHub Container Registry, éliminant ainsi le besoin de token d'authentification CR_PAT et simplifiant l'architecture.
+Les secrets nécessaires au fonctionnement de la pipeline incluent le SNYK_TOKEN pour l'authentification auprès de Snyk et le SLACK_WEBHOOK_URL pour l'envoi des notifications vers Slack. La pipeline utilise un format minimaliste où les images Docker sont construites et scannées localement sans publication sur GitHub Container Registry. Le script `scripts/fork_script.sh` automatise la configuration de ces secrets pour les nouveaux contributeurs.
+
+## Documentation et Ressources Techniques
+L'ensemble des choix techniques et des guides opérationnels est centralisé dans :
+- `README.md` : Guide d'accueil et exécution locale.
+- `docs/WORKFLOW.md` : Architecture détaillée de la pipeline et guides de configuration.
+- `docs/VULNERABILITIES.md` : Catalogue des failles applicatives.
+- `docs/SECURITY_TESTS.md` : Guide d'exploitation manuelle.
 
 ## Architecture de la pipeline
 La pipeline CI/CD adopte une architecture moderne à deux jobs distincts. Le premier job, security_tests, exécute séquentiellement tous les tests de sécurité (SCA, Secret Detection, SAST, Container, DAST) avec l'option continue-on-error pour garantir l'exécution complète de tous les scans. À la fin de ce job, un script Python gate_check.py analyse tous les rapports générés, applique la logique de Quality Gate (bloquer si vulnérabilités > LOW), envoie une notification Slack consolidée avec le résumé complet, et définit des outputs pour le job suivant. Le deuxième job, deploy_to_preprod, dépend du premier et s'exécute uniquement si le Quality Gate est validé (can_deploy=true), permettant un déploiement conditionnel en pré-production.

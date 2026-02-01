@@ -35,7 +35,17 @@ La pipeline CI/CD est complète et fonctionnelle à 100%. Tous les composants so
 
 ## Fonctionnalités complétées
 
-### Version 2.0 - Fonctionnalités récentes
+### Version 2.1 - Rebranding et Documentation (Récent)
+**Infrastructure et Identité :**
+- Rebranding du projet en **DevSecOps Lab** pour mieux refléter son objectif pédagogique et technique.
+- Centralisation et fiabilisation des scripts d'automatisation dans le répertoire `scripts/`.
+- Mise à jour du script `fork_script.sh` pour supporter le nouveau nom du repository et améliorer la logique de fork/clonage.
+
+**Documentation :**
+- Création de `docs/WORKFLOW.md`, la documentation centrale décrivant le fonctionnement détaillé de la pipeline, les outils utilisés et les guides d'obtention des secrets.
+- Restructuration du `README.md` avec l'ajout d'un sommaire et de liens directs vers les ressources techniques.
+
+### Version 2.0 - Pipeline et Fonctionnalités Applicatives
 
 **Application Archive Platform :**
 Le système de suppression de fichiers et dossiers a été complété avec succès. Cette fonctionnalité inclut la suppression physique des fichiers du système de fichiers, la suppression en cascade des données associées dans la base de données, et les confirmations utilisateur avant exécution. Les vulnérabilités intentionnelles intégrées comprennent l'injection SQL et l'IDOR.
@@ -106,5 +116,16 @@ La couverture de sécurité est complète et satisfaisante :
 - IDOR (Insecure Direct Object Reference) : Difficile à détecter automatiquement, nécessite des tests manuels complémentaires documentés dans SECURITY_TESTS.md
 - Logique métier complexe : Validation des couleurs d'étiquettes, etc. non couverte par les outils automatisés
 - ZAP Full Scan : Pourrait être ajouté comme workflow programmé (quotidien/hebdomadaire) pour des analyses plus approfondies sans impacter les builds réguliers
+
+## Prochaines étapes
+
+### Documentation des choix techniques
+- Rédiger une documentation justifiant le choix de chaque outil (Snyk, Gitleaks, ZAP).
+- Expliquer l'architecture à deux jobs et la logique du Quality Gate centralisé.
+
+### Améliorations futures possibles
+- Exploration de nouvelles fonctionnalités de sécurité (ex: Software Bill of Materials - SBOM).
+- Intégration de scans programmés plus profonds.
+- Analyse des retours utilisateurs pour affiner les guides et le script de fork.
 
 

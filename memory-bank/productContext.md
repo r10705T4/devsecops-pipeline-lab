@@ -1,10 +1,10 @@
-# Contexte du produit - Archive Platform
+# Contexte du produit - DevSecOps Lab
 
 ## Problème résolu
 
-Le développement sécurisé d'applications web est devenu un enjeu majeur dans l'industrie informatique. De nombreuses équipes de développement ne disposent pas des compétences ou des outils nécessaires pour identifier et corriger les vulnérabilités de sécurité dans leurs applications. Ce projet répond à ce besoin en fournissant un environnement d'apprentissage concret et une infrastructure DevSecOps automatisée.
+Le développement sécurisé d'applications web est devenu un enjeu majeur dans l'industrie informatique. De nombreuses équipes de développement ne disposent pas des compétences ou des outils nécessaires pour identifier et corriger les vulnérabilités de sécurité dans leurs applications. Ce projet répond à ce besoin en fournissant un environnement de laboratoire (Lab) concret et une infrastructure DevSecOps automatisée.
 
-L'application Archive Platform simule une plateforme de stockage de fichiers réelle, ce qui la rend pertinente pour l'apprentissage car elle intègre les fonctionnalités typiques d'une application web moderne : authentification, gestion de fichiers, organisation en dossiers, recherche, et interface utilisateur adaptative. Cette authenticité fonctionnelle rend l'apprentissage plus efficace car les compétences acquises sont directement applicables aux applications réelles.
+Le "DevSecOps Lab" permet de visualiser concrètement comment les tests de sécurité s'intègrent dans une pipeline moderne sans ralentir excessivement le flux de développement.
 
 ## Pourquoi cette application spécifique
 

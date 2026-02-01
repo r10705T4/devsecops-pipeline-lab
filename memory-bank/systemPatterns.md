@@ -2,7 +2,7 @@
 
 ## Architecture générale
 
-Le système est composé de deux parties principales interconnectées. La première partie est l'application Archive Platform elle-même, une application web Flask déployée dans un conteneur Docker. La seconde partie est la pipeline CI/CD DevSecOps, un workflow GitHub Actions qui s'exécute à chaque modification du code source.
+Le système est un laboratoire DevSecOps composé de deux parties principales interconnectées. La première partie est l'application Archive Platform elle-même, une application web Flask déployée dans un conteneur Docker. La seconde partie est la pipeline CI/CD DevSecOps Lab, un workflow GitHub Actions qui s'exécute à chaque modification du code source.
 
 L'application suit une architecture MVC classique avec Flask comme contrôleur, SQLite comme stockage de données, et templates Jinja2 comme vue. Cette architecture simple est délibérément choisie pour faciliter la compréhension du code et l'identification des vulnérabilités. Le déploiement utilise Docker pour créer un conteneur reproductible et isoler l'environnement d'exécution.
 

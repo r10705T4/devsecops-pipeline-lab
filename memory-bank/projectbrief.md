@@ -1,10 +1,10 @@
-# Archive Platform - Projet DevSecOps
+# DevSecOps Lab - Archive Platform Pipeline
 
 ## Vue d'ensemble
 
-Archive Platform est une application web éducative de stockage de fichiers, similaire à Google Drive, conçue spécifiquement pour la formation en sécurité informatique. Elle intègre de manière intentionnelle diverses vulnérabilités de sécurité pour permettre aux étudiants et professionnels de la sécurité de les identifier, comprendre leurs impacts, et apprendre à les corriger.
+DevSecOps Lab est un laboratoire d'expérimentation et une plateforme éducative conçue pour démontrer la mise en place d'une pipeline CI/CD sécurisée de bout en bout. Il utilise "Archive Platform", une application web de stockage de fichiers, comme cible pour une série de tests de sécurité automatisés.
 
-L'objectif réel du projet n'est pas de développer ou de corriger l'application elle-même, mais de mettre en place une pipeline CI/CD complète sur GitHub Actions. Cette pipeline intègre une série de tests de sécurité en chaîne qui s'exécutent automatiquement à chaque push ou pull request, permettant de démontrer des compétences en DevSecOps.
+L'objectif réel du projet est de fournir un environnement concret pour apprendre et démontrer l'intégration d'outils de sécurité (SCA, SAST, Secret Detection, Container Analysis, DAST) au sein d'un cycle de développement moderne sur GitHub Actions.
 
 ## Objectifs principaux
 
