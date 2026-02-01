@@ -24,7 +24,7 @@ Archive Platform est une application web servant de support à une pipeline DevS
 
 ## 🎯 Objectif
 
-L'objectif principal est de sécuriser le cycle de développement par une détection précoce des vulnérabilités. La pipeline orchestre des tests SAST, SCA et DAST pour bloquer les déploiements non sécurisés. Les notifications Slack garantissent une réactivité optimale des équipes de développement.
+L'objectif principal est de sécuriser le cycle de développement par une détection précoce des vulnérabilités via une pipeline DevSecOps complète. Consultez la documentation du [workflow](docs/WORKFLOW.md) pour les détails techniques sur les tests, leur configuration et leur reproduction.
 
 ## ⚙️ Stack technologique
 
@@ -109,8 +109,9 @@ devsecops-pipeline-lab/
 
 ## 📚 Documentation Technique
 
-Cette documentation complète couvre tous les aspects de sécurité du projet :
+Cette documentation complète couvre tous les aspects du projet :
 
+- 🔄 **[Workflow DevSecOps](docs/WORKFLOW.md)** - Pipeline CI/CD complète : tests de sécurité (SCA, SAST, DAST, etc.), Quality Gate, configuration des secrets et reproduction.
 - 🔐 **[Vulnérabilités Détaillées](docs/VULNERABILITIES.md)** - Catalogue exhaustif des 8 vulnérabilités intentionnelles avec exemples de code et recommandations.
 - 🧪 **[Tests de Sécurité](docs/SECURITY_TESTS.md)** - Guide pratique d'exploitation et de validation avec commandes et scripts.
 
