@@ -1,4 +1,4 @@
-# Archive Platform - Plateforme Éducative de Sécurité
+# DevSecOps Lab - Archive Platform Pipeline
 
 ![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)
 ![Python](https://img.shields.io/badge/python-3.8+-green.svg)
@@ -6,6 +6,17 @@
 ![Licence](https://img.shields.io/badge/licence-Éducatif-yellow.svg)
 
 ⚠️ **ATTENTION: Cette application contient VOLONTAIREMENT des vulnérabilités de sécurité à des fins éducatives. NE PAS utiliser en production.**
+
+**Sommaire**
+1. [Description](#description)
+2. [Objectif](#objectif)
+3. [Stack technologique](#stack-technologique)
+4. [Exécution en local](#exécution-en-local)
+5. [Structure du projet](#structure-du-projet)
+6. [Documentation Technique](#documentation-technique)
+7. [Fonctionnalités interface](#fonctionnalités-interface)
+8. [Avertissements Importants](#avertissements-importants)
+9. [Ressources Complémentaires](#ressources-complémentaires)
 
 ## 📋 Description
 
@@ -36,7 +47,7 @@ L'application repose sur des technologies modernes et légères pour faciliter l
 1. **Cloner ou télécharger le projet**
 
 ```bash
-cd archive-platform/
+cd devsecops-pipeline-lab/
 ```
 2. **Créer le database.db pour la base de données sqlite utilisée par l'application**
 
@@ -72,7 +83,7 @@ python init_db.py
 ## 📁 Structure du projet
 
 ```
-archive-platform/
+devsecops-pipeline-lab/
 ├── app.py                  # 🐍 Serveur Flask principal
 ├── config.py               # ⚙️ Configuration (avec secrets exposés)
 ├── requirements.txt        # 📦 Dépendances (versions vulnérables)
